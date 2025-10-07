@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Health Chatbot</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+      @import url("https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap");
+
+      body {
+        font-family: "Poppins", sans-serif;
+        background: #111827; /* Dark blue-gray background */
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 100vh;
+        padding: 1rem;
+      }
+
+      /* Glassmorphism effect with new colors */
+      .glass {
+        background: rgba(31, 41, 55, 0.6); /* Semi-transparent darker gray */
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+      }
+
+      /* Custom scrollbar with calm colors */
+      #chat-container::-webkit-scrollbar {
+        width: 8px;
+      }
+      #chat-container::-webkit-scrollbar-track {
+        background: rgba(255, 255, 255, 0.05);
+        border-radius: 10px;
+      }
+      #chat-container::-webkit-scrollbar-thumb {
+        background: rgba(79, 70, 229, 0.7); /* Calmer indigo scrollbar */
+        border-radius: 10px;
+      }
+      #chat-container::-webkit-scrollbar-thumb:hover {
+        background: rgba(79, 70, 229, 0.9);
+      }
+
+      /* Message bubble styling with calm colors */
+      .bot-message-bubble {
+        background: #374151; /* Gray-blue for bot messages */
+        color: #f3f4f6;
+        border-radius: 1.25rem 1.25rem 1.25rem 0.25rem;
+      }
+
+      .user-message-bubble {
+        background: #4f46e5; /* Indigo for user messages */
+        color: white;
+        border-radius: 1.25rem 1.25rem 0.25rem 1.25rem;
+      }
+
+      .option-button {
+        background: rgba(79, 70, 229, 0.4); /* Lighter Indigo for options */
+        color: #e5e7eb;
+        border: 1px solid rgba(79, 70, 229, 0.6);
+      }
+      .option-button:hover {
+        background: rgba(79, 70, 229, 0.6);
+      }
+      .option-button.opacity-50 {
+        background: rgba(79, 70, 229, 0.2);
+        border: 1px solid rgba(79, 70, 229, 0.3);
+      }
+
+      /* Input area styling */
+      #user-input {
+        background: #1f2937; /* Darker gray for input */
+        border: 1px solid #4b5563;
+        color: #f3f4f6;
+      }
+      #user-input::placeholder {
+        color: #9ca3af;
+      }
+      #user-input:focus {
+        ring-color: #4f46e5;
+      }
+
+      #send-btn {
+        background: #4f46e5; /* Indigo send button */
+      }
+      #send-btn:hover {
+        background: #4338ca;
+      }
+      #send-btn:focus {
+        ring-color: #4f46e5;
+      }
+
+      /* Typing indicator dots */
+      .dot {
+        background-color: #818cf8; /* Lighter indigo dots */
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      class="w-full max-w-md md:max-w-lg lg:max-w-xl xl:max-w-2xl mx-auto rounded-3xl shadow-2xl flex flex-col h-[90vh] max-h-[700px] glass"
+    >
+      <div
+        class="p-4 border-b border-gray-700 rounded-t-3xl flex items-center bg-gray-800 bg-opacity-70"
+      >
+        <div
+          class="relative flex items-center justify-center w-12 h-12 bg-indigo-600 text-white rounded-full flex-shrink-0 mr-4"
+        >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            class="w-7 h-7"
+            viewBox="0 0 24 24"
+            fill="currentColor"
+          >
+            <path
+              d="M12 2C6.486 2 2 6.486 2 12s4.486 10 10 10 10-4.486 10-10S17.514 2 12 2zm0 18c-4.411 0-8-3.589-8-8s3.589-8 8-8 8 3.589 8 8-3.589 8-8 8z"
+            ></path>
+            <path
+              d="M13 7h-2v5.414l3.293 3.293 1.414-1.414L13 11.586V7z"
+            ></path>
+          </svg>
+          <span
+            class="absolute bottom-0 right-0 block h-3.5 w-3.5 bg-green-500 rounded-full border-2 border-gray-800"
+          ></span>
+        </div>
+        <div>
+          <p class="text-xl font-semibold text-indigo-400">Health Buddy</p>
+          <p class="text-sm text-green-400">Online</p>
+        </div>
+      </div>
+
+      <div id="chat-container" class="flex-1 p-4 space-y-4 overflow-y-auto">
+        <!-- Messages will be added here -->
+      </div>
+
+      <div id="typing-indicator" class="p-4 hidden">
+        <div class="flex items-center space-x-3">
+          <div
+            class="w-10 h-10 bg-indigo-600 text-white rounded-full flex-shrink-0 flex items-center justify-center"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              class="w-6 h-6"
+              viewBox="0 0 24 24"
+              fill="currentColor"
+            >
+              <path
+                d="M12 2C6.486 2 2 6.486 2 12s4.486 10 10 10 10-4.486 10-10S17.514 2 12 2zm0 18c-4.411 0-8-3.589-8-8s3.589-8 8-8 8 3.589 8 8-3.589 8-8 8z"
+              ></path>
+              <path
+                d="M13 7h-2v5.414l3.293 3.293 1.414-1.414L13 11.586V7z"
+              ></path>
+            </svg>
+          </div>
+          <div class="bot-message-bubble p-3">
+            <div class="flex items-center justify-center space-x-1.5">
+              <div
+                class="w-2.5 h-2.5 dot rounded-full animate-pulse"
+                style="animation-delay: 0s"
+              ></div>
+              <div
+                class="w-2.5 h-2.5 dot rounded-full animate-pulse"
+                style="animation-delay: 0.2s"
+              ></div>
+              <div
+                class="w-2.5 h-2.5 dot rounded-full animate-pulse"
+                style="animation-delay: 0.4s"
+              ></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div
+        class="p-4 bg-gray-800 bg-opacity-70 border-t border-gray-700 rounded-b-3xl"
+      >
+        <div class="flex items-center space-x-3">
+          <input
+            type="text"
+            id="user-input"
+            placeholder="Type your message..."
+            class="flex-1 px-5 py-3 rounded-full focus:outline-none focus:ring-2 transition text-base"
+          />
+          <button
+            id="send-btn"
+            class="p-3 text-white rounded-full focus:outline-none focus:ring-2 focus:ring-offset-2 transition transform hover:scale-110"
+          >
+            <svg
+              class="w-6 h-6"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"
+              ></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const chatContainer = document.getElementById("chat-container");
+      const userInput = document.getElementById("user-input");
+      const sendBtn = document.getElementById("send-btn");
+      const typingIndicator = document.getElementById("typing-indicator");
+
+      let conversationState = "initial";
+      let userProfile = {
+        name: "",
+        symptom: "",
+        age: null,
+        sex: "",
+      };
+
+      // --- CONVERSATION FLOW ---
+      const conversation = {
+        initial: {
+          bot: [
+            "Hi, I'm Health Buddy, your personal health assistant. I can help you with general health information and tips.",
+            "Would you like to start our health assessment?",
+          ],
+          options: ["Sure, let's go!", "Not right now"],
+          next: (choice) =>
+            choice === "Sure, let's go!" ? "ask_name" : "end_chat",
+        },
+        ask_name: {
+          bot: [
+            "Excellent! What name should I use to address you throughout our conversation?",
+          ],
+          next: (name) => {
+            // This state now directly handles the name input
+            if (name && name.trim().length > 0) {
+              userProfile.name = name;
+              return "ask_symptoms";
+            }
+            return "ask_name_retry"; // Stay in a retry state if name is invalid
+          },
+        },
+        ask_name_retry: {
+          bot: ["Please tell me what name you'd like me to call you."],
+          next: (name) => {
+            if (name && name.trim().length > 0) {
+              userProfile.name = name;
+              return "ask_symptoms";
+            }
+            return "ask_name_retry";
+          },
+        },
+        ask_symptoms: {
+          bot: () => [
+            `Hello ${userProfile.name}! I'm ready to assist you.`,
+            `To begin, could you please tell me about the main symptom or health concern you're experiencing today? You can select from the options below or type your own.`,
+          ],
+          options: [
+            "Headache",
+            "Fever",
+            "Cough",
+            "Fatigue",
+            "Stress",
+            "Diet Tips",
+            "Exercise Tips",
+            "Other",
+          ],
+          next: (symptom) => {
+            userProfile.symptom = symptom;
+            if (symptom.toLowerCase() === "fatigue") {
+              return "ask_details_fatigue";
+            } else if (symptom.toLowerCase() === "stress") {
+              return "provide_stress_info";
+            } else if (symptom.toLowerCase() === "diet tips") {
+              return "provide_diet_info";
+            } else if (symptom.toLowerCase() === "exercise tips") {
+              return "provide_exercise_info";
+            }
+            return "provide_general_symptom_info";
+          },
+        },
+        ask_details_fatigue: {
+          bot: [
+            "I understand that fatigue can be quite challenging. To give you the most relevant information, could you please share your age and the sex assigned to you at birth? This helps me provide a more accurate and personalized assessment.",
+          ],
+          next: (input) => {
+            const words = input.toLowerCase().split(" ");
+            const ageMatch = words.find((w) => !isNaN(parseInt(w)));
+            if (ageMatch) userProfile.age = parseInt(ageMatch);
+
+            if (input.toLowerCase().includes("male")) userProfile.sex = "male";
+            else if (input.toLowerCase().includes("female"))
+              userProfile.sex = "female";
+
+            if (userProfile.age && userProfile.sex)
+              return "provide_fatigue_info";
+            if (userProfile.sex) return "ask_age_for_fatigue";
+            if (userProfile.age) return "ask_sex_for_fatigue";
+            return "ask_details_fatigue_retry";
+          },
+        },
+        ask_age_for_fatigue: {
+          bot: [
+            "Thank you for providing your sex. Now, please share your age with me so I can continue with the assessment.",
+          ],
+          next: (age) => {
+            const parsedAge = parseInt(age);
+            if (!isNaN(parsedAge)) {
+              userProfile.age = parsedAge;
+              return "provide_fatigue_info";
+            }
+            return "ask_age_for_fatigue_retry";
+          },
+        },
+        ask_age_for_fatigue_retry: {
+          bot: [
+            "That doesn't look like a valid age. Please enter your age as a number.",
+          ],
+          next: (age) => {
+            const parsedAge = parseInt(age);
+            if (!isNaN(parsedAge)) {
+              userProfile.age = parsedAge;
+              return "provide_fatigue_info";
+            }
+            return "ask_age_for_fatigue_retry";
+          },
+        },
+        ask_sex_for_fatigue: {
+          bot: [
+            "Thank you for sharing your age. Could you also let me know your sex assigned at birth (male or female)? This helps tailor the advice.",
+          ],
+          next: (sex) => {
+            if (sex.toLowerCase().includes("male")) {
+              userProfile.sex = "male";
+              return "provide_fatigue_info";
+            } else if (sex.toLowerCase().includes("female")) {
+              userProfile.sex = "female";
+              return "provide_fatigue_info";
+            }
+            return "ask_sex_for_fatigue_retry";
+          },
+        },
+        ask_sex_for_fatigue_retry: {
+          bot: [
+            "I'm sorry, I didn't quite catch that. Please specify 'male' or 'female' for your sex assigned at birth.",
+          ],
+          next: (sex) => {
+            if (sex.toLowerCase().includes("male")) {
+              userProfile.sex = "male";
+              return "provide_fatigue_info";
+            } else if (sex.toLowerCase().includes("female")) {
+              userProfile.sex = "female";
+              return "provide_fatigue_info";
+            }
+            return "ask_sex_for_fatigue_retry";
+          },
+        },
+        ask_details_fatigue_retry: {
+          bot: [
+            "I need both your age and sex to provide the best advice for fatigue. Could you please provide both?",
+          ],
+          next: (input) => {
+            const words = input.toLowerCase().split(" ");
+            const ageMatch = words.find((w) => !isNaN(parseInt(w)));
+            if (ageMatch) userProfile.age = parseInt(ageMatch);
+
+            if (input.toLowerCase().includes("male")) userProfile.sex = "male";
+            else if (input.toLowerCase().includes("female"))
+              userProfile.sex = "female";
+
+            if (userProfile.age && userProfile.sex)
+              return "provide_fatigue_info";
+            if (userProfile.sex) return "ask_age_for_fatigue";
+            if (userProfile.age) return "ask_sex_for_fatigue";
+            return "ask_details_fatigue_retry";
+          },
+        },
+        provide_fatigue_info: {
+          bot: () => {
+            let advice = `<p class="text-lg mb-3">Thank you for providing that information, ${
+              userProfile.name
+            }. For a ${
+              userProfile.age
+            }-year-old ${userProfile.sex.toLowerCase()} experiencing fatigue, it's a common symptom that can be influenced by many factors. Here are some of the most frequent causes and initial steps you can take:</p>
+                        <ul class="list-disc list-inside space-y-2 text-base">
+                            <li><b>Inadequate Sleep:</b> Aim for 7-9 hours of quality sleep per night. Establish a consistent sleep schedule, even on weekends.</li>
+                            <li><b>Poor Diet:</b> A diet lacking essential nutrients, or one high in processed foods and sugar, can significantly impact energy levels. Focus on whole, unprocessed foods.</li>
+                            <li><b>Dehydration:</b> Even mild dehydration can lead to fatigue. Ensure you're drinking plenty of water throughout the day.</li>
+                            <li><b>Stress:</b> Chronic stress, whether from work, school, or personal life, is a huge energy drain. Identifying and managing stress is crucial.</li>
+                            <li><b>Lack of Physical Activity:</b> While it might seem counterintuitive, regular exercise can boost your energy levels.</li>
+                        </ul>
+                        <p class="text-lg mt-3">If your fatigue is persistent, severe, or accompanied by other concerning symptoms, it's very important to **consult a healthcare professional** for a proper diagnosis and personalized advice. They can rule out underlying medical conditions.</p>`;
+            return [
+              advice,
+              "Would you like to explore other health topics, or are you looking for more specific information?",
+              "**Disclaimer:** I am an AI assistant and not a medical professional. Please consult a doctor for any health concerns.",
+            ];
+          },
+          options: [
+            "Tell me more about diet",
+            "Suggest exercises",
+            "Start over",
+            "That's all",
+          ],
+          next: (choice) => {
+            if (choice === "Start over") {
+              userProfile.symptom = "";
+              userProfile.age = null;
+              userProfile.sex = "";
+              return "ask_symptoms";
+            }
+            if (choice === "That's all") return "end_chat";
+            if (choice === "Tell me more about diet") {
+              userProfile.symptom = "diet tips";
+              return "provide_diet_info";
+            }
+            if (choice === "Suggest exercises") {
+              userProfile.symptom = "exercise tips";
+              return "provide_exercise_info";
+            }
+            return "more_info";
+          },
+        },
+        provide_general_symptom_info: {
+          bot: () => {
+            let advice = "";
+            switch (userProfile.symptom.toLowerCase()) {
+              case "headache":
+                advice = `<p class="text-lg mb-3">For a headache, there are several things you can try to alleviate discomfort:</p>
+                                <ul class="list-disc list-inside space-y-2 text-base">
+                                    <li><b>Stay Hydrated:</b> Dehydration is a common trigger. Drink plenty of water.</li>
+                                    <li><b>Rest:</b> Lie down in a quiet, dark room.</li>
+                                    <li><b>Cold Compress:</b> Apply a cold pack to your forehead or the back of your neck.</li>
+                                    <li><b>Over-the-Counter Pain Relievers:</b> Medications like ibuprofen or acetaminophen can often help.</li>
+                                </ul>
+                                <p class="text-lg mt-3">If your headache is severe, unusual, persistent, or accompanied by other symptoms like fever or vision changes, please **seek immediate medical attention**.</p>`;
+                break;
+              case "fever":
+                advice = `<p class="text-lg mb-3">If you're experiencing a fever, here’s some general advice to help manage it:</p>
+                                <ul class="list-disc list-inside space-y-2 text-base">
+                                    <li><b>Rest:</b> Your body needs energy to fight off infection.</li>
+                                    <li><b>Hydrate:</b> Drink plenty of fluids like water, clear broths, or electrolyte solutions to prevent dehydration.</li>
+                                    <li><b>Stay Cool:</b> Wear light clothing, use a light blanket, and keep your room at a comfortable temperature. A lukewarm bath can also help.</li>
+                                    <li><b>Medication:</b> Over-the-counter medications like acetaminophen or ibuprofen can help reduce fever and discomfort.</li>
+                                </ul>
+                                <p class="text-lg mt-3">If your fever is very high (over 103°F/39.4°C), lasts more than a few days, or if you have other severe symptoms, it’s crucial to **contact a doctor**.</p>`;
+                break;
+              case "cough":
+                advice = `<p class="text-lg mb-3">A cough can be irritating. Here are some soothing remedies:</p>
+                                <ul class="list-disc list-inside space-y-2 text-base">
+                                    <li><b>Honey:</b> A spoonful of honey can help soothe a cough. (Not for children under 1 year old).</li>
+                                    <li><b>Warm Liquids:</b> Drink warm water with lemon and honey, or herbal tea, to help clear mucus and soothe your throat.</li>
+                                    <li><b>Steam Inhalation:</b> Inhaling steam from a hot shower or a bowl of hot water (with a towel over your head) can ease congestion.</li>
+                                    <li><b>Humidifier:</b> Using a humidifier in your room can keep the air moist and reduce irritation.</li>
+                                </ul>
+                                <p class="text-lg mt-3">If your cough is persistent (lasts more than a week), produces thick discolored mucus, or is accompanied by difficulty breathing, chest pain, or fever, please **consult a healthcare professional**.</p>`;
+                break;
+              default:
+                advice = `<p class="text-lg mb-3">For a general symptom like '${userProfile.symptom}', it's best to consult with a healthcare professional for an accurate diagnosis and personalized advice. I can offer general wellness tips in the meantime.</p>`;
+                break;
+            }
+            return [
+              advice,
+              "Would you like to explore other health topics, or are you looking for more specific information?",
+              "**Disclaimer:** I am an AI assistant and not a medical professional. Please consult a doctor for any health concerns.",
+            ];
+          },
+          options: [
+            "Tell me more about diet",
+            "Suggest exercises",
+            "Start over",
+            "That's all",
+          ],
+          next: (choice) => {
+            if (choice === "Start over") {
+              userProfile.symptom = "";
+              userProfile.age = null;
+              userProfile.sex = "";
+              return "ask_symptoms";
+            }
+            if (choice === "That's all") return "end_chat";
+            if (choice === "Tell me more about diet") {
+              userProfile.symptom = "diet tips";
+              return "provide_diet_info";
+            }
+            if (choice === "Suggest exercises") {
+              userProfile.symptom = "exercise tips";
+              return "provide_exercise_info";
+            }
+            return "more_info";
+          },
+        },
+        provide_stress_info: {
+          bot: () => {
+            let advice = `<p class="text-lg mb-3">Stress is a natural part of life, but chronic stress can negatively impact your health. Here are some effective strategies to manage it:</p>
+                        <ul class="list-disc list-inside space-y-2 text-base">
+                            <li><b>Mindfulness & Meditation:</b> Even short daily sessions can significantly reduce stress. There are many apps and guided meditations available.</li>
+                            <li><b>Deep Breathing Exercises:</b> Simple techniques like diaphragmatic breathing can calm your nervous system quickly.</li>
+                            <li><b>Regular Exercise:</b> Physical activity is a powerful stress reliever. It helps release endorphins, which have mood-boosting effects.</li>
+                            <li><b>Adequate Sleep:</b> Lack of sleep makes you more vulnerable to stress. Prioritize 7-9 hours of sleep.</li>
+                            <li><b>Healthy Diet:</b> Nutritious food supports your body's ability to cope with stress.</li>
+                            <li><b>Connect with Others:</b> Social support can be a great buffer against stress.</li>
+                            <li><b>Time Management:</b> Learning to prioritize and manage your time effectively can reduce feelings of overwhelm.</li>
+                        </ul>
+                        <p class="text-lg mt-3">If you feel overwhelmed by stress or if it's affecting your daily life significantly, consider **speaking with a mental health professional**.</p>`;
+            return [
+              advice,
+              "Would you like to explore other health topics, or are you looking for more specific information?",
+              "**Disclaimer:** I am an AI assistant and not a medical professional. Please consult a doctor for any health concerns.",
+            ];
+          },
+          options: [
+            "Tell me more about diet",
+            "Suggest exercises",
+            "Start over",
+            "That's all",
+          ],
+          next: (choice) => {
+            if (choice === "Start over") return "ask_symptoms";
+            if (choice === "That's all") return "end_chat";
+            if (choice === "Tell me more about diet") {
+              userProfile.symptom = "diet tips";
+              return "provide_diet_info";
+            }
+            if (choice === "Suggest exercises") {
+              userProfile.symptom = "exercise tips";
+              return "provide_exercise_info";
+            }
+            return "more_info";
+          },
+        },
+        provide_diet_info: {
+          bot: () => {
+            const dietInfo = `
+                        <p class="text-lg mb-3">A balanced diet is fundamental for overall health. Here are some key food groups and their benefits:</p>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+                            <div class="glass p-4 rounded-xl text-center flex flex-col items-center">
+                                <img src="https://images.unsplash.com/photo-1570913149827-d2ac84ab3f9a?q=80&w=2070&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" alt="Fruits and Vegetables" class="w-28 h-28 object-cover rounded-full mb-3 border-2 border-indigo-500">
+                                <p class="font-semibold text-indigo-400 text-base">Fruits & Vegetables</p>
+                                <p class="text-sm text-gray-300">Rich in Vitamin C, K, Folate, Fiber. Boosts immunity, aids digestion, reduces chronic disease risk.</p>
+                            </div>
+                            <div class="glass p-4 rounded-xl text-center flex flex-col items-center">
+                                <img src="https://images.unsplash.com/photo-1509440159596-0249088772ff?q=80&w=1974&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" alt="Whole Grains" class="w-28 h-28 object-cover rounded-full mb-3 border-2 border-indigo-500">
+                                <p class="font-semibold text-indigo-400 text-base">Whole Grains</p>
+                                <p class="text-sm text-gray-300">High in Fiber, B Vitamins, Iron, Magnesium. Provides sustained energy, supports heart health.</p>
+                            </div>
+                            <div class="glass p-4 rounded-xl text-center flex flex-col items-center">
+                                <img src="https://i.postimg.cc/Bn3Lc49H/shutterstock-245119171-min-1.jpg" alt="Lean Proteins" class="w-28 h-28 object-cover rounded-full mb-3 border-2 border-indigo-500">
+                                <p class="font-semibold text-indigo-400 text-base">Lean Proteins</p>
+                                <p class="text-sm text-gray-300">Essential Amino Acids, Iron, Zinc. Builds and repairs tissues, aids in satiety.</p>
+                            </div>
+                            <div class="glass p-4 rounded-xl text-center flex flex-col items-center">
+                                <img src="https://images.unsplash.com/photo-1548550023-2bdb3c5beed7?q=80&w=2070&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D" alt="Healthy Fats" class="w-28 h-28 object-cover rounded-full mb-3 border-2 border-indigo-500">
+                                <p class="font-semibold text-indigo-400 text-base">Healthy Fats</p>
+                                <p class="text-sm text-gray-300">Omega-3s, Vitamin E. Supports brain function, reduces inflammation, improves heart health.</p>
+                            </div>
+                        </div>
+                        <p class="text-lg mt-3">Try to limit processed foods, sugary drinks, and excessive saturated fats. Remember to stay well-hydrated by drinking plenty of water!</p>`;
+            return [
+              dietInfo,
+              "Is there anything else you'd like to know about diet, or another topic?",
+              "**Disclaimer:** Consult a registered dietitian or doctor for personalized diet plans.",
+            ];
+          },
+          options: [
+            "More about specific vitamins",
+            "Suggest exercises",
+            "Start over",
+            "That's all",
+          ],
+          next: (choice) => {
+            if (choice === "Start over") return "ask_symptoms";
+            if (choice === "That's all") return "end_chat";
+            if (choice === "Suggest exercises") {
+              userProfile.symptom = "exercise tips";
+              return "provide_exercise_info";
+            }
+            return "more_info";
+          },
+        },
+        provide_exercise_info: {
+          bot: () => {
+            const exerciseInfo = `
+                        <p class="text-lg mb-3">Regular physical activity is vital for your health! It boosts mood, energy, and can help prevent many chronic diseases. Here are some great workout options and helpful YouTube resources:</p>
+                       <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+    <div class="glass p-3 rounded-xl flex flex-col items-center">
+        <p class="font-semibold text-indigo-400 text-base mb-2">15-Min Daily Stretch</p>
+        <iframe class="w-full aspect-video rounded-lg mb-2 border-2 border-indigo-500" src="https://www.youtube.com/embed/tGmDP2CO52Y?si=5aLL18ljkyu7cyLg" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+        <p class="text-sm text-gray-300">A perfect, gentle routine to start your day and improve flexibility.</p>
+    </div>
+    
+    <div class="glass p-3 rounded-xl flex flex-col items-center">
+        <p class="font-semibold text-indigo-400 text-base mb-2">30-Min Full Body Workout</p>
+       <iframe class="w-full aspect-video rounded-lg mb-2 border-2 border-indigo-500" src="https://www.youtube.com/embed/4iy4yEKa7W8?si=wK6q57Y8NCWyF9-F" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+    <p class="text-sm text-gray-300">30 MIN FULL BODY WORKOUT No Equipment (From the MadFit App)s</p>
+       </div>
+    
+    <div class="glass p-3 rounded-xl flex flex-col items-center">
+        <p class="font-semibold text-indigo-400 text-base mb-2">Yoga for Anxiety & Stress</p>
+        <iframe class="w-full aspect-video rounded-lg mb-2 border-2 border-indigo-500" src="https://www.youtube.com/embed/eUDTHzCw5YE?si=d-PVI8Qs5McxJOin" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+        <p class="text-sm text-gray-300">Yoga flow to Calm Your Mind | 25 mins | Day 16 of Beginner Camp.</p>
+    </div>
+    
+    <div class="glass p-3 rounded-xl flex flex-col items-center">
+        <p class="font-semibold text-indigo-400 text-base mb-2">Low Impact Cardio</p>
+        <iframe class="w-full aspect-video rounded-lg mb-2 border-2 border-indigo-500" src="https://www.youtube.com/embed/IMurdR_YaWU?si=1GudeFZfF3OOD-e2" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+        <p class="text-sm text-gray-300">An apartment-friendly cardio workout that's gentle on the joints.</p>
+    </div>
+</div>
+                        <p class="text-lg mt-3">Always listen to your body and consult a healthcare professional before starting any new exercise program, especially if you have underlying health conditions.</p>`;
+            return [
+              exerciseInfo,
+              "Would you like to explore other health topics, or start over?",
+              "**Disclaimer:** Always warm up before exercise and cool down after. Stop if you feel pain.",
+            ];
+          },
+          options: ["Tell me more about diet", "Start over", "That's all"],
+          next: (choice) => {
+            if (choice === "Start over") return "ask_symptoms";
+            if (choice === "That's all") return "end_chat";
+            if (choice === "Tell me more about diet") {
+              userProfile.symptom = "diet tips";
+              return "provide_diet_info";
+            }
+            return "more_info";
+          },
+        },
+        more_info: {
+          bot: [
+            "What specific information are you interested in?",
+            "You can ask about diet, exercise, stress, or other general health topics.",
+          ],
+          options: ["Diet", "Exercise", "Stress", "Start over"],
+          next: (choice) => {
+            if (choice === "Start over") return "ask_symptoms";
+            if (choice.toLowerCase() === "diet") {
+              userProfile.symptom = "diet tips";
+              return "provide_diet_info";
+            }
+            if (choice.toLowerCase() === "exercise") {
+              userProfile.symptom = "exercise tips";
+              return "provide_exercise_info";
+            }
+            if (choice.toLowerCase() === "stress") {
+              userProfile.symptom = "stress";
+              return "provide_stress_info";
+            }
+            return "ask_symptoms"; // Fallback to ask symptoms if unrecognized
+          },
+        },
+        end_chat: {
+          bot: [
+            `Thank you for chatting with Health Buddy today, ${userProfile.name}. Remember, taking care of your health is a continuous journey!`,
+            "Feel free to reach out anytime you have health questions. Stay healthy!",
+          ],
+          options: ["Restart Chat"],
+          next: (choice) => {
+            if (choice === "Restart Chat") {
+              location.reload(); // Reloads the page to restart the chat
+            }
+            return "end_chat"; // Stays in end_chat state
+          },
+        },
+      };
+
+      // --- UI FUNCTIONS ---
+
+      function addMessage(sender, text) {
+        const messageWrapper = document.createElement("div");
+        messageWrapper.className = `flex items-start ${
+          sender === "user" ? "justify-end" : "justify-start"
+        }`;
+
+        let messageContent = "";
+        // Simple markdown for bold text
+        text = text.replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>");
+
+        if (sender === "bot") {
+          messageContent = `
+                    <div class="w-10 h-10 bg-indigo-600 text-white rounded-full flex-shrink-0 flex items-center justify-center mr-3">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.486 2 2 6.486 2 12s4.486 10 10 10 10-4.486 10-10S17.514 2 12 2zm0 18c-4.411 0-8-3.589-8-8s3.589-8 8-8 8 3.589 8 8-3.589 8-8 8z"></path><path d="M13 7h-2v5.414l3.293 3.293 1.414-1.414L13 11.586V7z"></path></svg>
+                    </div>
+                    <div class="max-w-[75%] md:max-w-[65%]">
+                        <div class="bot-message-bubble p-4 text-base md:text-lg shadow-lg">
+                            <div>${text}</div>
+                        </div>
+                    </div>
+                `;
+        } else {
+          messageContent = `
+                     <div class="max-w-[75%] md:max-w-[65%]">
+                        <div class="user-message-bubble p-4 text-base md:text-lg shadow-lg">
+                             <p>${text}</p>
+                        </div>
+                    </div>
+                `;
+        }
+        messageWrapper.innerHTML = messageContent;
+        chatContainer.appendChild(messageWrapper);
+        scrollToBottom();
+      }
+
+      function addOptions(options) {
+        const optionsWrapper = document.createElement("div");
+        optionsWrapper.className =
+          "flex flex-wrap gap-2 justify-start pl-14 py-2 mt-2";
+
+        options.forEach((option) => {
+          const button = document.createElement("button");
+          button.className =
+            "px-5 py-2 option-button rounded-full text-sm font-medium transition shadow-md";
+          button.innerText = option;
+          button.onclick = () => handleOptionClick(option, optionsWrapper);
+          optionsWrapper.appendChild(button);
+        });
+        chatContainer.appendChild(optionsWrapper);
+        scrollToBottom();
+      }
+
+      function handleOptionClick(option, wrapper) {
+        addMessage("user", option);
+        // Visually disable buttons after click
+        wrapper.querySelectorAll("button").forEach((btn) => {
+          btn.disabled = true;
+          btn.classList.add("opacity-50", "cursor-not-allowed");
+          if (btn.innerText === option) {
+            btn.classList.remove("option-button");
+            btn.classList.add("bg-indigo-600", "text-white");
+          }
+        });
+        userInput.disabled = true;
+        userInput.placeholder = "Please select an option...";
+        processChoice(option);
+      }
+
+      function scrollToBottom() {
+        chatContainer.scrollTop = chatContainer.scrollHeight;
+      }
+
+      function showTyping() {
+        typingIndicator.classList.remove("hidden");
+        scrollToBottom();
+      }
+
+      function hideTyping() {
+        typingIndicator.classList.add("hidden");
+      }
+
+      // --- LOGIC FUNCTIONS ---
+
+      function processUserInput() {
+        const text = userInput.value.trim();
+        if (text === "") return;
+
+        addMessage("user", text);
+        userInput.value = "";
+
+        const currentStep = conversation[conversationState];
+        if (currentStep && currentStep.next) {
+          const nextStateKey = currentStep.next(text);
+          if (nextStateKey) {
+            conversationState = nextStateKey;
+            triggerBotResponse();
+          }
+        }
+      }
+
+      function processChoice(choice) {
+        const currentStep = conversation[conversationState];
+        if (currentStep && currentStep.next) {
+          const nextStateKey = currentStep.next(choice);
+          if (nextStateKey) {
+            conversationState = nextStateKey;
+            triggerBotResponse();
+          }
+        }
+      }
+
+      async function triggerBotResponse() {
+        const currentStep = conversation[conversationState];
+        if (!currentStep) return;
+
+        showTyping();
+
+        const botMessages =
+          typeof currentStep.bot === "function"
+            ? currentStep.bot()
+            : currentStep.bot;
+
+        if (botMessages) {
+          for (let i = 0; i < botMessages.length; i++) {
+            await new Promise((resolve) =>
+              setTimeout(resolve, 1000 + Math.random() * 500)
+            );
+            hideTyping();
+            addMessage("bot", botMessages[i]);
+            if (i < botMessages.length - 1) showTyping();
+          }
+        } else {
+          hideTyping(); // Hide if there's no message
+        }
+
+        if (currentStep.options) {
+          userInput.disabled = true;
+          userInput.placeholder = "Please select an option...";
+          addOptions(currentStep.options);
+        } else {
+          userInput.disabled = false;
+          userInput.placeholder = "Type your message...";
+          userInput.focus();
+        }
+      }
+
+      // --- INITIALIZATION ---
+
+      sendBtn.addEventListener("click", processUserInput);
+      userInput.addEventListener("keypress", (e) => {
+        if (e.key === "Enter") {
+          processUserInput();
+        }
+      });
+
+      // Start the conversation
+      window.onload = () => {
+        triggerBotResponse();
+      };
+    </script>
+  </body>
+</html>
